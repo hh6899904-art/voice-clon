@@ -2,145 +2,646 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voice Clone</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#6b4eff">
+<meta name="theme-color" content="#0f0f14">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#ffffff;--fg:#111111;--card:#f2f2f5;--accent:#6b4eff}
-@media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#eeeeee;--card:#1e1e22}}
-body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:480px;margin-inline:auto}
-h1{font-size:1.3rem}
-.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
-label{display:block;font-size:.9rem;margin-bottom:6px}
-input,button,select{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8884}
-button{background:var(--accent);color:#fff;border:0;font-weight:600;margin-top:6px}
-#status{min-height:1.5em;font-size:.95rem}
-audio{width:100%;margin-top:8px;display:none}
-small{opacity:.7}
+:root{--bg:#0f0f14;--card:#1a1a23;--card2:#242432;--fg:#f2f2f7;--mut:#9a9ab0;--acc:#7c5cff;--acc2:#a78bfa;--ok:#2ecc71;--bad:#ff6b7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,Arial,sans-serif}
+body{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:10px;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--acc);display:flex;align-items:center;justify-content:center}
+.top h1{font-size:1.15rem;margin:0}
+.top small{color:var(--mut)}
+main{padding:0 16px}
+.tab{display:none}
+.tab.active{display:block}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{font-size:.95rem;margin:0 0 10px;color:var(--acc2)}
+label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 6px}
+input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff1f;background:var(--card2);color:var(--fg)}
+.btn{font:inherit;font-weight:bold;width:100%;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#fff;margin-top:8px}
+.btn.sec{background:var(--card2);color:var(--fg)}
+.btn.bad{background:#3a1d24;color:var(--bad)}
+.btn.sm{width:auto;padding:8px 12px;margin:0;font-size:.8rem}
+.mut{color:var(--mut);font-size:.85rem}
+.recwrap{text-align:center;padding:10px 0 4px}
+.recbtn{width:124px;height:124px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 24px #7c5cff55}
+.recbtn.on{background:var(--bad);box-shadow:0 6px 24px #ff6b7a55}
+body:not(.lite) .recbtn.on{animation:pulse 1.2s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+#recLabel{margin-top:10px;font-weight:bold}
+#status{min-height:1.4em;font-size:.9rem;word-break:break-word;text-align:center;margin:8px 0 0}
+#micState{font-size:.8rem;color:var(--mut);text-align:center;margin-top:6px}
+audio{width:100%;margin-top:8px}
+.voice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card2);border-radius:12px;padding:10px;margin-top:8px;border:1px solid transparent}
+.voice.act{border-color:var(--acc)}
+.vinfo{min-width:0;flex:1}
+.vinfo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vinfo small{color:var(--mut)}
+.vbtns{display:flex;gap:6px;flex-shrink:0}
+.cur{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cur b{color:var(--fg)}
+#log{font-size:.72rem;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;color:var(--mut)}
+details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
+.bar{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;display:flex;background:var(--card);border-top:1px solid #ffffff14;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar button{flex:1;background:none;border:0;color:var(--mut);padding:10px 4px;font:inherit;font-size:.72rem;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar button.on{color:var(--acc2)}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=checkbox]{width:22px;height:22px;flex:none}
 </style>
 </head>
-<body>
-<h1>استنساخ الصوت</h1>
+<body class="lite">
 
-<div class="card">
-  <label>1) الصوت المرجعي (10-30 ثانية نضيفة)</label>
-  <input type="file" id="ref" accept="audio/*">
-  <small id="refName">لم يتم الاختيار</small>
-</div>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></div>
+  <div><h1>Voice Clone</h1><small>v5</small></div>
+</header>
 
-<div class="card">
-  <label>2) سجّل صوتك</label>
-  <button id="rec">سجّل</button>
-  <p id="status"></p>
-  <div id="outBox" style="display:none">
-    <label>خرج الصوت (على الكمبيوتر اختار CABLE Input عشان يطلع في ديسكورد)</label>
-    <select id="out"></select>
+<main>
+
+<!-- ============ تحويل ============ -->
+<section id="tab-convert" class="tab active">
+  <div class="card">
+    <h2>الصوت الحالي</h2>
+    <div class="cur">
+      <b id="curVoice">مفيش صوت</b>
+      <button class="btn sec sm" id="goLib">المكتبة</button>
+    </div>
   </div>
-  <audio id="player" controls></audio>
-</div>
 
-<details class="card">
-  <summary>إعدادات</summary>
-  <label>Space</label>
-  <input id="space" value="Plachta/Seed-VC" dir="ltr">
-  <label>API name</label>
-  <input id="api" value="/predict" dir="ltr">
-  <label>Diffusion steps (10 = سريع)</label>
-  <input id="steps" type="number" value="10" min="1" max="100">
-</details>
+  <div class="card">
+    <div class="recwrap">
+      <button class="recbtn" id="rec" aria-label="تسجيل">
+        <svg viewBox="0 0 24 24" width="52" height="52" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <div id="recLabel">اضغط وتكلّم</div>
+    </div>
+    <p id="status"></p>
+    <div id="micState"></div>
+    <button class="btn sec" id="askMic">جرّب إذن المايك</button>
+  </div>
 
-<script type="module">
-import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+  <div class="card" id="mineBox" style="display:none">
+    <h2>تسجيلك الأصلي</h2>
+    <audio id="mine" controls></audio>
+  </div>
 
-const $ = id => document.getElementById(id);
-const setStatus = t => { $('status').textContent = t; };
-let refFile = null, recorder = null, chunks = [], stream = null;
+  <div class="card" id="resBox" style="display:none">
+    <h2>الصوت بعد التحويل</h2>
+    <audio id="player" controls></audio>
+    <div id="outBox" style="display:none">
+      <label>خرج الصوت (على الكمبيوتر اختار CABLE Input)</label>
+      <select id="out"></select>
+    </div>
+    <button class="btn sec" id="dl">تحميل الصوت</button>
+  </div>
 
-async function loadOutputs() {
-  if (!('setSinkId' in HTMLMediaElement.prototype)) return;
-  try {
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
-    $('out').innerHTML = devs.map(d => '<option value="' + d.deviceId + '">' + (d.label || 'Output ' + d.deviceId.slice(0, 6)) + '</option>').join('');
-    $('outBox').style.display = devs.length > 1 ? 'block' : 'none';
-  } catch (e) {}
+  <details class="card">
+    <summary>لو المايك مش شغال: اختار ملف مسجل</summary>
+    <label>سجّل بتطبيق التسجيل في تلفونك واختاره هنا</label>
+    <input type="file" id="srcFile" accept="audio/*">
+    <button class="btn" id="convertBtn">حوّل الملف المسجل</button>
+  </details>
+</section>
+
+<!-- ============ المكتبة ============ -->
+<section id="tab-library" class="tab">
+  <div class="card">
+    <h2>إضافة صوت جديد</h2>
+    <label>اسم الصوت</label>
+    <input id="newName" placeholder="مثلاً: Prototype">
+    <label>ملف الصوت (10 لـ 30 ثانية نضيفة، بيتقص تلقائي لـ 30 ثانية)</label>
+    <input type="file" id="newFile" accept="audio/*">
+    <button class="btn" id="addBtn">إضافة للمكتبة</button>
+    <p class="mut" id="libMsg"></p>
+  </div>
+  <div class="card">
+    <h2>أصواتي</h2>
+    <div id="voices"></div>
+  </div>
+</section>
+
+<!-- ============ إعدادات ============ -->
+<section id="tab-settings" class="tab">
+  <div class="card">
+    <h2>الجودة والسرعة</h2>
+    <label>الجودة</label>
+    <select id="quality">
+      <option value="10">سريع (الأنسب للأجهزة الضعيفة)</option>
+      <option value="25">متوسط</option>
+      <option value="50">أعلى جودة (أبطأ)</option>
+    </select>
+    <div class="row" style="margin-top:12px">
+      <input type="checkbox" id="lite" checked>
+      <span>وضع التوفير (من غير حركات)</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>السيرفر</h2>
+    <label>Space</label>
+    <input id="space" value="Plachta/Seed-VC" dir="ltr">
+    <label>API name</label>
+    <input id="api" value="/predict" dir="ltr">
+  </div>
+  <div class="card">
+    <h2>أخرى</h2>
+    <button class="btn" id="installBtn" style="display:none">تثبيت التطبيق</button>
+    <button class="btn bad" id="clearLib">مسح كل المكتبة</button>
+    <p class="mut">الأصوات محفوظة على جهازك جوه التطبيق. لو مسحت بيانات التطبيق من الإعدادات هتتمسح.</p>
+  </div>
+  <details class="card" id="logBox">
+    <summary>تفاصيل الأخطاء (ابعتها لو حصلت مشكلة)</summary>
+    <div id="log"></div>
+  </details>
+</section>
+
+</main>
+
+<nav class="bar">
+  <button id="nav-convert" class="on" data-tab="convert">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>تحويل
+  </button>
+  <button id="nav-library" data-tab="library">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 6h10v2H4zm0 5h10v2H4zm0 5h6v2H4zm13-11v9.3A3 3 0 1 0 19 17V8h3V5z"/></svg>المكتبة
+  </button>
+  <button id="nav-settings" data-tab="settings">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 7h10v2H4zm12 0h4v2h-4zM4 15h4v2H4zm6 0h10v2H10zM14 4h2v8h-2zM8 12h2v8H8z"/></svg>إعدادات
+  </button>
+</nav>
+
+<script>
+function $(id) { return document.getElementById(id); }
+function setStatus(t) { $('status').textContent = t; }
+function logErr(where, e) {
+  var msg = (e && e.name ? e.name + ': ' : '') + ((e && e.message) || e);
+  $('log').textContent += '[' + where + '] ' + msg + '\n';
 }
-$('out').onchange = () => $('player').setSinkId($('out').value).catch(e => setStatus('مش قادر يغيّر الخرج: ' + e.message));
-loadOutputs();
+window.addEventListener('error', function (ev) { logErr('error', ev.message || ev.error); });
+window.addEventListener('unhandledrejection', function (ev) { logErr('promise', ev.reason); });
 
-$('ref').onchange = e => {
-  refFile = e.target.files[0] || null;
-  $('refName').textContent = refFile ? refFile.name : 'لم يتم الاختيار';
+var LS = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 
-$('rec').onclick = async () => {
-  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
-  if (!refFile) { setStatus('اختار الصوت المرجعي الأول'); return; }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (e) {
-    setStatus('مش قادر يفتح المايك: ' + e.message);
-    return;
+var TARGET = 22050, MAXSEC = 30;
+var voices = [], activeId = LS.get('vc_active', ''), db = null;
+var recorder = null, chunks = [], stream = null, srcFileSel = null, lastUrl = '';
+
+/* ================= tabs ================= */
+function showTab(name) {
+  ['convert', 'library', 'settings'].forEach(function (t) {
+    $('tab-' + t).className = 'tab' + (t === name ? ' active' : '');
+    $('nav-' + t).className = t === name ? 'on' : '';
+  });
+  window.scrollTo(0, 0);
+}
+var navBtns = document.querySelectorAll('.bar button');
+for (var nb = 0; nb < navBtns.length; nb++) {
+  navBtns[nb].onclick = function () { showTab(this.getAttribute('data-tab')); };
+}
+$('goLib').onclick = function () { showTab('library'); };
+
+/* ================= settings ================= */
+function applyLite() { document.body.className = $('lite').checked ? 'lite' : ''; }
+$('lite').checked = LS.get('vc_lite', '1') === '1';
+applyLite();
+$('lite').onchange = function () { LS.set('vc_lite', $('lite').checked ? '1' : '0'); applyLite(); };
+$('quality').value = LS.get('vc_q', '10');
+$('quality').onchange = function () { LS.set('vc_q', $('quality').value); };
+$('space').value = LS.get('vc_space', 'Plachta/Seed-VC');
+$('space').onchange = function () { LS.set('vc_space', $('space').value.trim()); };
+$('api').value = LS.get('vc_api', '/predict');
+$('api').onchange = function () { LS.set('vc_api', $('api').value.trim()); };
+
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  deferredInstall = e;
+  $('installBtn').style.display = 'block';
+});
+$('installBtn').onclick = function () {
+  if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; $('installBtn').style.display = 'none'; }
+};
+
+/* ================= IndexedDB (saved voices) ================= */
+function openDB() {
+  return new Promise(function (res) {
+    try {
+      if (!window.indexedDB) { res(null); return; }
+      var r = indexedDB.open('voiceclone', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('voices', { keyPath: 'id' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { res(null); };
+      r.onblocked = function () { res(null); };
+    } catch (e) { res(null); }
+  });
+}
+function store(mode) { return db.transaction('voices', mode).objectStore('voices'); }
+function dbAll() {
+  return new Promise(function (res) {
+    if (!db) { res(null); return; }
+    var out = [];
+    try {
+      var c = store('readonly').openCursor();
+      c.onsuccess = function () { var cur = c.result; if (cur) { out.push(cur.value); cur['continue'](); } else { res(out); } };
+      c.onerror = function () { res(null); };
+    } catch (e) { res(null); }
+  });
+}
+function dbPut(v) {
+  return new Promise(function (res) {
+    if (!db) { res(false); return; }
+    try { var q = store('readwrite').put(v); q.onsuccess = function () { res(true); }; q.onerror = function () { res(false); }; } catch (e) { res(false); }
+  });
+}
+function dbDel(id) {
+  return new Promise(function (res) {
+    if (!db) { res(false); return; }
+    try { var q = store('readwrite')['delete'](id); q.onsuccess = function () { res(true); }; q.onerror = function () { res(false); }; } catch (e) { res(false); }
+  });
+}
+function dbClear() {
+  return new Promise(function (res) {
+    if (!db) { res(false); return; }
+    try { var q = store('readwrite').clear(); q.onsuccess = function () { res(true); }; q.onerror = function () { res(false); }; } catch (e) { res(false); }
+  });
+}
+
+/* ================= audio helpers ================= */
+function readBuf(blob) {
+  if (blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+    r.readAsArrayBuffer(blob);
+  });
+}
+function decode(ctx, buf) {
+  return new Promise(function (res, rej) {
+    var p = ctx.decodeAudioData(buf, res, rej);
+    if (p && p.catch) p.catch(rej);
+  });
+}
+function resample(data, from, to) {
+  if (from === to) return data;
+  var ratio = from / to;
+  var n = Math.floor(data.length / ratio);
+  var out = new Float32Array(n);
+  for (var i = 0; i < n; i++) {
+    var pos = i * ratio, i0 = Math.floor(pos), i1 = Math.min(i0 + 1, data.length - 1), f = pos - i0;
+    out[i] = data[i0] * (1 - f) + data[i1] * f;
   }
-  loadOutputs();
-  chunks = [];
-  recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = e => chunks.push(e.data);
-  recorder.onstop = async () => {
-    stream.getTracks().forEach(t => t.stop());
-    $('rec').textContent = 'سجّل';
-    await convert(new Blob(chunks, { type: recorder.mimeType }));
-  };
-  recorder.start();
-  $('rec').textContent = 'وقّف وحوّل';
-  setStatus('بيسجل...');
-};
-
-async function toWav(blob) {
-  const buf = await blob.arrayBuffer();
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const audio = await ctx.decodeAudioData(buf);
-  const data = audio.getChannelData(0);
-  const sr = audio.sampleRate;
-  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
-  const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); out.setUint32(4, 36 + data.length * 2, true);
+  return out;
+}
+function encodeWav(samples, sr) {
+  var out = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  function w(o, s) { for (var i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); }
+  w(0, 'RIFF'); out.setUint32(4, 36 + samples.length * 2, true);
   w(8, 'WAVEfmt '); out.setUint32(16, 16, true);
   out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true);
   out.setUint16(32, 2, true); out.setUint16(34, 16, true);
-  w(36, 'data'); out.setUint32(40, data.length * 2, true);
-  for (let i = 0; i < data.length; i++) {
-    const s = Math.max(-1, Math.min(1, data[i]));
+  w(36, 'data'); out.setUint32(40, samples.length * 2, true);
+  for (var i = 0; i < samples.length; i++) {
+    var s = Math.max(-1, Math.min(1, samples[i]));
     out.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
   }
-  ctx.close();
-  return new Blob([out], { type: 'audio/wav' });
+  return out.buffer;
+}
+/* decode any audio -> mono 22.05kHz, max 30s, small WAV (good for weak phones) */
+async function prepare(blob) {
+  var buf = await readBuf(blob);
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  var ctx = new Ctx();
+  var audio = await decode(ctx, buf);
+  var data = audio.getChannelData(0);
+  var sr = audio.sampleRate;
+  try { ctx.close(); } catch (e) {}
+  var s = resample(data, sr, TARGET);
+  var truncated = false;
+  if (s.length > MAXSEC * TARGET) { s = s.subarray(0, MAXSEC * TARGET); truncated = true; }
+  return { buf: encodeWav(s, TARGET), dur: s.length / TARGET, truncated: truncated };
+}
+function mkFile(buf, name) {
+  try { return new File([buf], name, { type: 'audio/wav' }); }
+  catch (e) { var b = new Blob([buf], { type: 'audio/wav' }); b.name = name; return b; }
+}
+
+/* ================= library ================= */
+function activeVoice() {
+  for (var i = 0; i < voices.length; i++) if (voices[i].id === activeId) return voices[i];
+  return null;
+}
+function setActive(id) {
+  activeId = id;
+  LS.set('vc_active', id);
+  renderLibrary();
+}
+function libMsg(t) { $('libMsg').textContent = t; }
+
+var previewAudio = null;
+function previewVoice(v) {
+  try {
+    if (previewAudio) { previewAudio.pause(); }
+    previewAudio = new Audio(URL.createObjectURL(new Blob([v.buf], { type: 'audio/wav' })));
+    previewAudio.play();
+  } catch (e) { logErr('preview', e); }
+}
+
+function renderLibrary() {
+  var box = $('voices');
+  box.innerHTML = '';
+  if (!voices.length) {
+    var p = document.createElement('p');
+    p.className = 'mut';
+    p.textContent = 'المكتبة فاضية. ضيف أول صوت من فوق.';
+    box.appendChild(p);
+  }
+  voices.sort(function (a, b) { return b.created - a.created; });
+  voices.forEach(function (v) {
+    var d = document.createElement('div');
+    d.className = 'voice' + (v.id === activeId ? ' act' : '');
+    var info = document.createElement('div');
+    info.className = 'vinfo';
+    var n = document.createElement('b'); n.textContent = v.name;
+    var s = document.createElement('small'); s.textContent = Math.round(v.dur) + ' ثانية' + (v.id === activeId ? ' - مستخدم دلوقتي' : '');
+    info.appendChild(n); info.appendChild(s);
+    var btns = document.createElement('div');
+    btns.className = 'vbtns';
+    function mk(label, cls, fn) {
+      var b = document.createElement('button');
+      b.className = 'btn sm ' + cls; b.textContent = label; b.onclick = fn; btns.appendChild(b);
+    }
+    mk('تشغيل', 'sec', function () { previewVoice(v); });
+    mk('استخدم', '', function () { setActive(v.id); });
+    mk('حذف', 'bad', async function () {
+      if (!confirm('تمسح "' + v.name + '"؟')) return;
+      voices = voices.filter(function (x) { return x.id !== v.id; });
+      await dbDel(v.id);
+      if (activeId === v.id) { activeId = ''; LS.set('vc_active', ''); }
+      renderLibrary();
+    });
+    d.appendChild(info); d.appendChild(btns);
+    box.appendChild(d);
+  });
+  var av = activeVoice();
+  $('curVoice').textContent = av ? av.name : 'مفيش صوت (ضيف صوت من المكتبة)';
+}
+
+$('addBtn').onclick = async function () {
+  var f = $('newFile').files[0];
+  var name = $('newName').value.trim();
+  if (!f) { libMsg('اختار ملف صوت الأول'); return; }
+  if (!name) name = f.name.replace(/\.[^.]+$/, '');
+  libMsg('بيجهّز الصوت...');
+  try {
+    var r = await prepare(f);
+    if (r.dur < 3 && !confirm('المقطع قصير جداً (أقل من 3 ثواني). تكمل؟')) { libMsg(''); return; }
+    var v = { id: 'v' + Date.now() + Math.floor(Math.random() * 1000), name: name, dur: r.dur, created: Date.now(), buf: r.buf };
+    voices.push(v);
+    var ok = await dbPut(v);
+    setActive(v.id);
+    libMsg((ok ? 'اتحفظ في المكتبة' : 'اتضاف، بس التخزين مش متاح فهيتمسح لما تقفل التطبيق') + (r.truncated ? ' (اتقص أول 30 ثانية)' : ''));
+    $('newFile').value = '';
+    $('newName').value = '';
+  } catch (e) {
+    logErr('add', e);
+    libMsg('مقدرش يقرا الملف: ' + ((e && e.message) || e) + ' (جرّب MP3 أو WAV)');
+  }
+};
+
+$('clearLib').onclick = async function () {
+  if (!confirm('تمسح كل الأصوات من المكتبة؟')) return;
+  voices = [];
+  await dbClear();
+  activeId = ''; LS.set('vc_active', '');
+  renderLibrary();
+};
+
+/* ================= microphone ================= */
+function micMessage(e) {
+  var n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') {
+    return 'المايك ممنوع للتطبيق. فعّله من: إعدادات التلفون ← التطبيقات ← Chrome ← الأذونات ← الميكروفون ← سماح. وبعدين اقفل المتصفح وافتحه واضغط "جرّب إذن المايك".';
+  }
+  if (n === 'NotFoundError') return 'مفيش مايك متاح في الجهاز.';
+  if (n === 'NotReadableError') return 'المايك مشغول بتطبيق تاني. اقفل أي تطبيق بيسجل وجرّب تاني.';
+  return 'مشكلة في المايك: ' + ((e && e.message) || e);
+}
+async function showMicState() {
+  try {
+    var st = await navigator.permissions.query({ name: 'microphone' });
+    var names = { granted: 'مسموح', denied: 'ممنوع', prompt: 'لسه هيسألك' };
+    $('micState').textContent = 'حالة المايك: ' + (names[st.state] || st.state);
+    st.onchange = showMicState;
+  } catch (e) { $('micState').textContent = ''; }
+}
+showMicState();
+
+function getMic() {
+  var md = navigator.mediaDevices;
+  if (md && md.getUserMedia) return md.getUserMedia({ audio: true });
+  var legacy = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+  if (legacy) return new Promise(function (res, rej) { legacy.call(navigator, { audio: true }, res, rej); });
+  return Promise.reject(new Error('المتصفح مش بيدعم المايك، أو الصفحة مش على https. جرّب Chrome.'));
+}
+$('askMic').onclick = async function () {
+  try {
+    var s = await getMic();
+    s.getTracks().forEach(function (t) { t.stop(); });
+    setStatus('المايك شغال');
+  } catch (e) { logErr('mic', e); setStatus(micMessage(e)); }
+  showMicState();
+};
+
+/* ================= output device (PC) ================= */
+async function loadOutputs() {
+  if (!('setSinkId' in HTMLMediaElement.prototype)) return;
+  try {
+    var devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'audiooutput'; });
+    $('out').innerHTML = devs.map(function (d) {
+      return '<option value="' + d.deviceId + '">' + (d.label || 'Output ' + d.deviceId.slice(0, 6)) + '</option>';
+    }).join('');
+    $('outBox').style.display = devs.length > 1 ? 'block' : 'none';
+  } catch (e) {}
+}
+$('out').onchange = function () {
+  $('player').setSinkId($('out').value).catch(function (e) { setStatus('مش قادر يغيّر الخرج: ' + e.message); });
+};
+
+/* ================= recording ================= */
+function ready() {
+  if (!activeVoice()) {
+    setStatus('اختار صوت من المكتبة الأول');
+    showTab('library');
+    return false;
+  }
+  return true;
+}
+function resetRecUI() { $('rec').className = 'recbtn'; $('recLabel').textContent = 'اضغط وتكلّم'; }
+
+$('rec').onclick = async function () {
+  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+  if (!ready()) return;
+  if (typeof MediaRecorder === 'undefined') {
+    setStatus('المتصفح ده مش بيدعم التسجيل. استخدم Chrome، أو سجّل بتطبيق التسجيل واختار الملف من القسم اللي تحت.');
+    return;
+  }
+  try { stream = await getMic(); }
+  catch (e) { logErr('mic', e); setStatus(micMessage(e)); showMicState(); return; }
+  loadOutputs();
+  chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = async function () {
+    stream.getTracks().forEach(function (t) { t.stop(); });
+    resetRecUI();
+    var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+    $('mine').src = URL.createObjectURL(blob);
+    $('mineBox').style.display = 'block';
+    await convert(blob);
+  };
+  recorder.start();
+  $('rec').className = 'recbtn on';
+  $('recLabel').textContent = 'بيسجل... اضغط للإيقاف والتحويل';
+  setStatus('');
+};
+
+$('srcFile').onchange = function (e) {
+  srcFileSel = e.target.files[0] || null;
+  setStatus(srcFileSel ? 'تم اختيار: ' + srcFileSel.name + ' - دوس على "حوّل الملف المسجل"' : '');
+};
+$('convertBtn').onclick = async function () {
+  if (!ready()) return;
+  if (!srcFileSel) { setStatus('اختار ملف صوتك المسجل الأول'); return; }
+  $('mine').src = URL.createObjectURL(srcFileSel);
+  $('mineBox').style.display = 'block';
+  await convert(srcFileSel);
+};
+
+/* ================= server ================= */
+async function viaClient(space, api, src, ref, steps) {
+  var load = new Function('u', 'return import(u)');
+  var mod = await load('https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js');
+  var app = await mod.Client.connect(space);
+  var res = await app.predict(api, [src, ref, steps, 1.0, 0.7]);
+  var item = res.data[0];
+  var url = item && (item.url || item.path);
+  if (!url) throw new Error('رد غير متوقع من السيرفر');
+  return url;
+}
+function spaceBase(id) {
+  if (/^https?:/.test(id)) return id.replace(/\/$/, '');
+  return 'https://' + id.toLowerCase().replace(/[\/_.]/g, '-') + '.hf.space';
+}
+async function upload(base, pre, blob, name) {
+  var fd = new FormData();
+  fd.append('files', blob, name);
+  var r = await fetch(base + pre + '/upload', { method: 'POST', body: fd });
+  if (!r.ok) throw new Error('upload ' + r.status);
+  var j = await r.json();
+  return j[0];
+}
+function fileData(path, name) { return { path: path, orig_name: name, meta: { _type: 'gradio.FileData' } }; }
+async function viaHttp(space, api, src, ref, steps) {
+  var base = spaceBase(space);
+  var name = api.replace(/^\//, '');
+  var prefixes = ['/gradio_api', ''];
+  var lastErr = new Error('فشل الاتصال');
+  for (var i = 0; i < prefixes.length; i++) {
+    var pre = prefixes[i];
+    try {
+      var s = await upload(base, pre, src, 'source.wav');
+      var t = await upload(base, pre, ref, ref.name || 'ref.wav');
+      var r1 = await fetch(base + pre + '/call/' + name, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [fileData(s, 'source.wav'), fileData(t, ref.name || 'ref.wav'), steps, 1.0, 0.7] })
+      });
+      if (!r1.ok) throw new Error('call ' + r1.status);
+      var ev = (await r1.json()).event_id;
+      var r2 = await fetch(base + pre + '/call/' + name + '/' + ev);
+      var txt = await r2.text();
+      var m = txt.match(/event: complete\s*\r?\ndata: (.*)/);
+      if (!m) throw new Error('رد السيرفر: ' + txt.slice(0, 200));
+      var f = JSON.parse(m[1])[0];
+      return f.url || (base + pre + '/file=' + f.path);
+    } catch (e) { lastErr = e; logErr('http' + pre, e); }
+  }
+  throw lastErr;
+}
+function hint(e) {
+  var m = String((e && e.message) || e);
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) {
+    return ' (السيرفر مش متاح أو النت ضعيف أو الـ Space واقف. استنى شوية أو غيّره من الإعدادات)';
+  }
+  return '';
 }
 
 async function convert(blob) {
   try {
+    var av = activeVoice();
+    if (!av) { setStatus('اختار صوت من المكتبة الأول'); return; }
     setStatus('بيجهّز الصوت...');
-    const src = await toWav(blob);
-    setStatus('بيتصل بالسيرفر...');
-    const app = await Client.connect($('space').value.trim());
-    setStatus('بيحوّل... استنى شوية');
-    const res = await app.predict($('api').value.trim(),
-      [src, refFile, Number($('steps').value), 1.0, 0.7]);
-    const item = res.data[0];
-    const url = item && (item.url || item.path);
-    if (!url) throw new Error('رد غير متوقع: ' + JSON.stringify(res.data).slice(0, 200));
+    var p = await prepare(blob);
+    var src = mkFile(p.buf, 'source.wav');
+    var ref = mkFile(av.buf, 'reference.wav');
+    var space = $('space').value.trim(), api = $('api').value.trim(), steps = Number($('quality').value);
+    var url;
+    try {
+      setStatus('بيحوّل... استنى شوية' + (p.truncated ? ' (اتقص أول 30 ثانية)' : ''));
+      url = await viaClient(space, api, src, ref, steps);
+    } catch (e1) {
+      logErr('client', e1);
+      setStatus('بيجرّب طريقة تانية... استنى');
+      url = await viaHttp(space, api, src, ref, steps);
+    }
+    lastUrl = url;
     $('player').src = url;
+    $('resBox').style.display = 'block';
     if ($('out').value && $('player').setSinkId) { try { await $('player').setSinkId($('out').value); } catch (e) {} }
-    $('player').style.display = 'block';
-    $('player').play().catch(() => {});
+    try { await $('player').play(); } catch (e) {}
     setStatus('جاهز!');
   } catch (e) {
-    setStatus('خطأ: ' + (e.message || e));
+    logErr('convert', e);
+    setStatus('خطأ: ' + ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || e) + hint(e));
+    $('logBox').open = true;
   }
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+$('dl').onclick = async function () {
+  if (!lastUrl) return;
+  try {
+    var r = await fetch(lastUrl);
+    var b = await r.blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'voice.wav';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch (e) { window.open(lastUrl, '_blank'); }
+};
+
+/* ================= start ================= */
+(async function init() {
+  db = await openDB();
+  var saved = await dbAll();
+  if (saved) voices = saved;
+  if (!db) libMsg('التخزين مش متاح في المتصفح ده، الأصوات هتتمسح لما تقفل التطبيق.');
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (activeId && !activeVoice()) activeId = '';
+  renderLibrary();
+  loadOutputs();
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
 </html>
