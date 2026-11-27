@@ -33,8 +33,6 @@ small{opacity:.7}
 <div class="card">
   <label>2) سجّل صوتك</label>
   <button id="rec">سجّل</button>
-  <label style="margin-top:12px">أو اختار ملف صوت مسجل (لو المايك مش شغال: سجّل بتطبيق التسجيل في تلفونك واختاره هنا)</label>
-  <input type="file" id="srcFile" accept="audio/*">
   <p id="status"></p>
   <div id="outBox" style="display:none">
     <label>خرج الصوت (على الكمبيوتر اختار CABLE Input عشان يطلع في ديسكورد)</label>
@@ -74,13 +72,6 @@ loadOutputs();
 $('ref').onchange = e => {
   refFile = e.target.files[0] || null;
   $('refName').textContent = refFile ? refFile.name : 'لم يتم الاختيار';
-};
-
-$('srcFile').onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  if (!refFile) { setStatus('اختار الصوت المرجعي الأول'); return; }
-  await convert(f);
 };
 
 $('rec').onclick = async () => {
