@@ -22,7 +22,8 @@ main{padding:0 16px}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 12px}
 .card h2{font-size:.95rem;margin:0 0 10px;color:var(--acc2)}
 label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 6px}
-input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff1f;background:var(--card2);color:var(--fg)}
+input,select,textarea{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff1f;background:var(--card2);color:var(--fg)}
+textarea{min-height:70px;direction:ltr;text-align:left}
 .btn{font:inherit;font-weight:bold;width:100%;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#fff;margin-top:8px}
 .btn.sec{background:var(--card2);color:var(--fg)}
 .btn.bad{background:#3a1d24;color:var(--bad)}
@@ -44,8 +45,7 @@ audio{width:100%;margin-top:8px}
 .vinfo small{color:var(--mut)}
 .vbtns{display:flex;gap:6px;flex-shrink:0}
 .cur{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cur b{color:var(--fg)}
-#log{font-size:.72rem;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;color:var(--mut)}
+pre{font-size:.72rem;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;color:var(--mut);margin:8px 0 0}
 details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
 .bar{position:fixed;bottom:0;left:0;right:0;max-width:520px;margin:0 auto;display:flex;background:var(--card);border-top:1px solid #ffffff14;padding-bottom:env(safe-area-inset-bottom,0px)}
 .bar button{flex:1;background:none;border:0;color:var(--mut);padding:10px 4px;font:inherit;font-size:.72rem;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -58,7 +58,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
 
 <header class="top">
   <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></div>
-  <div><h1>Voice Clone</h1><small>v5</small></div>
+  <div><h1>Voice Clone</h1><small>v6</small></div>
 </header>
 
 <main>
@@ -81,6 +81,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
       <div id="recLabel">اضغط وتكلّم</div>
     </div>
     <p id="status"></p>
+    <button class="btn bad" id="cancel" style="display:none">إلغاء</button>
     <div id="micState"></div>
     <button class="btn sec" id="askMic">جرّب إذن المايك</button>
   </div>
@@ -123,6 +124,13 @@ details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
     <h2>أصواتي</h2>
     <div id="voices"></div>
   </div>
+  <div class="card">
+    <h2>نسخة احتياطية</h2>
+    <p class="mut">احفظ أصواتك في ملف، وارجّعها لو مسحت بيانات التطبيق.</p>
+    <button class="btn sec" id="exportBtn">حفظ نسخة احتياطية</button>
+    <label>استرجاع من ملف</label>
+    <input type="file" id="importFile" accept=".json,application/json">
+  </div>
 </section>
 
 <!-- ============ إعدادات ============ -->
@@ -140,22 +148,34 @@ details summary{cursor:pointer;color:var(--mut);font-size:.85rem}
       <span>وضع التوفير (من غير حركات)</span>
     </div>
   </div>
+
   <div class="card">
-    <h2>السيرفر</h2>
-    <label>Space</label>
-    <input id="space" value="Plachta/Seed-VC" dir="ltr">
-    <label>API name</label>
-    <input id="api" value="/predict" dir="ltr">
+    <h2>السيرفرات</h2>
+    <label>قائمة السيرفرات (واحد في كل سطر). لو الأول ما ردّش، بيجرّب اللي بعده تلقائي</label>
+    <textarea id="servers"></textarea>
+    <label>API name (سيبه زي ما هو، ولو غلط بيكتشف الصح لوحده)</label>
+    <input id="api" dir="ltr">
+    <label>Hugging Face Token (اختياري، بيدّيك حصة أكبر. استخدم توكن قراءة فقط)</label>
+    <input id="hf" type="password" dir="ltr" autocomplete="off">
   </div>
+
+  <div class="card">
+    <h2>فحص المشاكل</h2>
+    <p class="mut">بيفحص المايك والتخزين والسيرفرات، وبيكتب تقرير تبعته لو في مشكلة.</p>
+    <button class="btn" id="diag">افحص دلوقتي</button>
+    <pre id="diagOut"></pre>
+  </div>
+
   <div class="card">
     <h2>أخرى</h2>
     <button class="btn" id="installBtn" style="display:none">تثبيت التطبيق</button>
     <button class="btn bad" id="clearLib">مسح كل المكتبة</button>
-    <p class="mut">الأصوات محفوظة على جهازك جوه التطبيق. لو مسحت بيانات التطبيق من الإعدادات هتتمسح.</p>
+    <p class="mut">الأصوات محفوظة على جهازك جوه التطبيق. لو مسحت بيانات التطبيق هتتمسح، فاعمل نسخة احتياطية.</p>
   </div>
+
   <details class="card" id="logBox">
     <summary>تفاصيل الأخطاء (ابعتها لو حصلت مشكلة)</summary>
-    <div id="log"></div>
+    <pre id="log"></pre>
   </details>
 </section>
 
@@ -189,8 +209,9 @@ var LS = {
 };
 
 var TARGET = 22050, MAXSEC = 30;
+var DEFAULT_SERVERS = 'Plachta/Seed-VC\nsoiz1/Seed-VC';
 var voices = [], activeId = LS.get('vc_active', ''), db = null;
-var recorder = null, chunks = [], stream = null, srcFileSel = null, lastUrl = '';
+var recorder = null, chunks = [], stream = null, srcFileSel = null, lastUrl = '', curConv = 0;
 
 /* ================= tabs ================= */
 function showTab(name) {
@@ -213,10 +234,18 @@ applyLite();
 $('lite').onchange = function () { LS.set('vc_lite', $('lite').checked ? '1' : '0'); applyLite(); };
 $('quality').value = LS.get('vc_q', '10');
 $('quality').onchange = function () { LS.set('vc_q', $('quality').value); };
-$('space').value = LS.get('vc_space', 'Plachta/Seed-VC');
-$('space').onchange = function () { LS.set('vc_space', $('space').value.trim()); };
+$('servers').value = LS.get('vc_servers', DEFAULT_SERVERS);
+$('servers').onchange = function () { LS.set('vc_servers', $('servers').value); };
 $('api').value = LS.get('vc_api', '/predict');
 $('api').onchange = function () { LS.set('vc_api', $('api').value.trim()); };
+$('hf').value = LS.get('vc_hf', '');
+$('hf').onchange = function () { LS.set('vc_hf', $('hf').value.trim()); };
+
+function serverList() {
+  var out = [];
+  $('servers').value.split(/\r?\n/).forEach(function (l) { l = l.trim(); if (l) out.push(l); });
+  return out.length ? out : DEFAULT_SERVERS.split('\n');
+}
 
 var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) {
@@ -228,7 +257,7 @@ $('installBtn').onclick = function () {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; $('installBtn').style.display = 'none'; }
 };
 
-/* ================= IndexedDB (saved voices) ================= */
+/* ================= IndexedDB ================= */
 function openDB() {
   return new Promise(function (res) {
     try {
@@ -282,6 +311,14 @@ function readBuf(blob) {
     r.readAsArrayBuffer(blob);
   });
 }
+function readText(blob) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+    r.readAsText(blob);
+  });
+}
 function decode(ctx, buf) {
   return new Promise(function (res, rej) {
     var p = ctx.decodeAudioData(buf, res, rej);
@@ -314,10 +351,10 @@ function encodeWav(samples, sr) {
   }
   return out.buffer;
 }
-/* decode any audio -> mono 22.05kHz, max 30s, small WAV (good for weak phones) */
 async function prepare(blob) {
   var buf = await readBuf(blob);
   var Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) throw new Error('المتصفح مش بيدعم معالجة الصوت. حدّث Chrome.');
   var ctx = new Ctx();
   var audio = await decode(ctx, buf);
   var data = audio.getChannelData(0);
@@ -332,23 +369,30 @@ function mkFile(buf, name) {
   try { return new File([buf], name, { type: 'audio/wav' }); }
   catch (e) { var b = new Blob([buf], { type: 'audio/wav' }); b.name = name; return b; }
 }
+function b64(buf) {
+  var bytes = new Uint8Array(buf), s = '', CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(s);
+}
+function unb64(str) {
+  var bin = atob(str), n = bin.length, bytes = new Uint8Array(n);
+  for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
 
 /* ================= library ================= */
 function activeVoice() {
   for (var i = 0; i < voices.length; i++) if (voices[i].id === activeId) return voices[i];
   return null;
 }
-function setActive(id) {
-  activeId = id;
-  LS.set('vc_active', id);
-  renderLibrary();
-}
+function setActive(id) { activeId = id; LS.set('vc_active', id); renderLibrary(); }
 function libMsg(t) { $('libMsg').textContent = t; }
+function newId() { return 'v' + Date.now() + Math.floor(Math.random() * 100000); }
 
 var previewAudio = null;
 function previewVoice(v) {
   try {
-    if (previewAudio) { previewAudio.pause(); }
+    if (previewAudio) previewAudio.pause();
     previewAudio = new Audio(URL.createObjectURL(new Blob([v.buf], { type: 'audio/wav' })));
     previewAudio.play();
   } catch (e) { logErr('preview', e); }
@@ -403,7 +447,7 @@ $('addBtn').onclick = async function () {
   try {
     var r = await prepare(f);
     if (r.dur < 3 && !confirm('المقطع قصير جداً (أقل من 3 ثواني). تكمل؟')) { libMsg(''); return; }
-    var v = { id: 'v' + Date.now() + Math.floor(Math.random() * 1000), name: name, dur: r.dur, created: Date.now(), buf: r.buf };
+    var v = { id: newId(), name: name, dur: r.dur, created: Date.now(), buf: r.buf };
     voices.push(v);
     var ok = await dbPut(v);
     setActive(v.id);
@@ -424,11 +468,43 @@ $('clearLib').onclick = async function () {
   renderLibrary();
 };
 
+$('exportBtn').onclick = function () {
+  if (!voices.length) { libMsg('مفيش أصوات تتحفظ'); return; }
+  try {
+    var payload = { app: 'voiceclone', v: 1, voices: voices.map(function (v) {
+      return { name: v.name, dur: v.dur, created: v.created, data: b64(v.buf) };
+    }) };
+    var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'voiceclone-backup.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    libMsg('اتحفظت النسخة الاحتياطية');
+  } catch (e) { logErr('export', e); libMsg('فشل الحفظ: ' + ((e && e.message) || e)); }
+};
+$('importFile').onchange = async function (e) {
+  var f = e.target.files[0];
+  if (!f) return;
+  try {
+    var j = JSON.parse(await readText(f));
+    if (!j || j.app !== 'voiceclone' || !j.voices) throw new Error('الملف ده مش نسخة احتياطية من التطبيق');
+    for (var i = 0; i < j.voices.length; i++) {
+      var x = j.voices[i];
+      var v = { id: newId(), name: x.name, dur: x.dur, created: x.created || Date.now(), buf: unb64(x.data) };
+      voices.push(v);
+      await dbPut(v);
+    }
+    renderLibrary();
+    libMsg('اترجّع ' + j.voices.length + ' صوت');
+  } catch (err) { logErr('import', err); libMsg('فشل الاسترجاع: ' + ((err && err.message) || err)); }
+  $('importFile').value = '';
+};
+
 /* ================= microphone ================= */
 function micMessage(e) {
   var n = e && e.name;
   if (n === 'NotAllowedError' || n === 'SecurityError') {
-    return 'المايك ممنوع للتطبيق. فعّله من: إعدادات التلفون ← التطبيقات ← Chrome ← الأذونات ← الميكروفون ← سماح. وبعدين اقفل المتصفح وافتحه واضغط "جرّب إذن المايك".';
+    return 'المايك ممنوع للتطبيق. فعّله من: إعدادات التلفون ← التطبيقات ← Chrome ← الأذونات ← الميكروفون ← سماح. وبعدين اقفل المتصفح وافتحه واضغط "جرّب إذن المايك". ولو مش راضي، استخدم "اختار ملف مسجل" تحت.';
   }
   if (n === 'NotFoundError') return 'مفيش مايك متاح في الجهاز.';
   if (n === 'NotReadableError') return 'المايك مشغول بتطبيق تاني. اقفل أي تطبيق بيسجل وجرّب تاني.';
@@ -502,6 +578,7 @@ $('rec').onclick = async function () {
   recorder.onstop = async function () {
     stream.getTracks().forEach(function (t) { t.stop(); });
     resetRecUI();
+    if (!chunks.length) { setStatus('التسجيل طلع فاضي. جرّب تاني.'); return; }
     var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
     $('mine').src = URL.createObjectURL(blob);
     $('mineBox').style.display = 'block';
@@ -526,82 +603,177 @@ $('convertBtn').onclick = async function () {
 };
 
 /* ================= server ================= */
-async function viaClient(space, api, src, ref, steps) {
+function withTimeout(p, ms, label) {
+  return new Promise(function (res, rej) {
+    var t = setTimeout(function () { rej(new Error(label)); }, ms);
+    p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+  });
+}
+var ticker = null;
+function stopTicker() { if (ticker) { clearInterval(ticker); ticker = null; } }
+function startTicker(msg) {
+  stopTicker();
+  var sec = 0;
+  setStatus(msg + ' (0 ث)');
+  ticker = setInterval(function () { sec++; setStatus(msg + ' (' + sec + ' ث)'); }, 1000);
+}
+
+function spaceBase(id) {
+  if (/^https?:/.test(id)) return id.replace(/\/$/, '');
+  return 'https://' + id.toLowerCase().replace(/[\/_.]/g, '-') + '.hf.space';
+}
+function hdr(token, json) {
+  var h = {};
+  if (token) h['Authorization'] = 'Bearer ' + token;
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+async function upload(base, pre, blob, name, token) {
+  var fd = new FormData();
+  fd.append('files', blob, name);
+  var r = await fetch(base + pre + '/upload', { method: 'POST', body: fd, headers: hdr(token, false) });
+  if (!r.ok) throw new Error('upload ' + r.status);
+  var j = await r.json();
+  return j[0];
+}
+function fileData(path, name) { return { path: path, orig_name: name, meta: { _type: 'gradio.FileData' } }; }
+function isFileParam(p) {
+  var c = String(p.component || '').toLowerCase();
+  var t = JSON.stringify(p.type || {});
+  return c === 'audio' || c === 'file' || /FileData|filepath/i.test(t);
+}
+/* build the argument list from the server's own API description */
+function buildData(info, api, srcFD, refFD, steps) {
+  var eps = (info && info.named_endpoints) || {};
+  var key = eps[api] ? api : null;
+  if (!key) {
+    for (var k in eps) {
+      var ps0 = eps[k].parameters || [], n0 = 0;
+      for (var i0 = 0; i0 < ps0.length; i0++) if (isFileParam(ps0[i0])) n0++;
+      if (n0 >= 2) { key = k; break; }
+    }
+  }
+  if (!key) throw new Error('السيرفر ده مفيهوش واجهة مناسبة (محتاج ملفين صوت)');
+  var params = eps[key].parameters || [], data = [], fileIdx = 0;
+  for (var i = 0; i < params.length; i++) {
+    var p = params[i];
+    if (isFileParam(p)) { data.push(fileIdx === 0 ? srcFD : refFD); fileIdx++; continue; }
+    var nm = String(p.parameter_name || p.label || '').toLowerCase();
+    if (/diffusion|steps/.test(nm)) data.push(steps);
+    else if (/length/.test(nm)) data.push(1.0);
+    else if (/cfg/.test(nm)) data.push(0.7);
+    else if (p.parameter_has_default) data.push(p.parameter_default);
+    else data.push(null);
+  }
+  return { key: key, data: data };
+}
+function parseSSE(txt) {
+  var ev = null, out = null, lines = txt.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (line.indexOf('event:') === 0) ev = line.slice(6).trim();
+    else if (line.indexOf('data:') === 0) {
+      var d = line.slice(5).trim();
+      if (ev === 'complete') out = { ok: true, data: d };
+      else if (ev === 'error') out = { ok: false, data: d };
+    }
+  }
+  return out;
+}
+
+/* method 1: plain HTTP (works on old browsers, reads the real API) */
+async function viaHttp(space, api, src, ref, steps, token) {
+  var base = spaceBase(space);
+  var prefixes = ['/gradio_api', ''];
+  var lastErr = new Error('فشل الاتصال');
+  for (var i = 0; i < prefixes.length; i++) {
+    var pre = prefixes[i];
+    try {
+      var ri = await fetch(base + pre + '/info', { headers: hdr(token, false) });
+      if (!ri.ok) throw new Error('info ' + ri.status);
+      var info = await ri.json();
+      var s = await upload(base, pre, src, 'source.wav', token);
+      var t = await upload(base, pre, ref, 'reference.wav', token);
+      var built = buildData(info, api, fileData(s, 'source.wav'), fileData(t, 'reference.wav'), steps);
+      var name = built.key.replace(/^\//, '');
+      var r1 = await fetch(base + pre + '/call/' + name, { method: 'POST', headers: hdr(token, true), body: JSON.stringify({ data: built.data }) });
+      if (!r1.ok) throw new Error('call ' + r1.status);
+      var ev = (await r1.json()).event_id;
+      var r2 = await fetch(base + pre + '/call/' + name + '/' + ev, { headers: hdr(token, false) });
+      var out = parseSSE(await r2.text());
+      if (!out) throw new Error('رد غير مفهوم من السيرفر');
+      if (!out.ok) throw new Error('السيرفر رجّع خطأ: ' + out.data.slice(0, 200));
+      var f = JSON.parse(out.data)[0];
+      if (!f) throw new Error('السيرفر رجّع نتيجة فاضية');
+      return f.url || (base + pre + '/file=' + f.path);
+    } catch (e) { lastErr = e; logErr('http' + pre + ' ' + space, e); }
+  }
+  throw lastErr;
+}
+
+/* method 2: official gradio JS client */
+async function viaClient(space, api, src, ref, steps, token) {
   var load = new Function('u', 'return import(u)');
   var mod = await load('https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js');
-  var app = await mod.Client.connect(space);
+  var app = await mod.Client.connect(space, token ? { hf_token: token } : undefined);
   var res = await app.predict(api, [src, ref, steps, 1.0, 0.7]);
   var item = res.data[0];
   var url = item && (item.url || item.path);
   if (!url) throw new Error('رد غير متوقع من السيرفر');
   return url;
 }
-function spaceBase(id) {
-  if (/^https?:/.test(id)) return id.replace(/\/$/, '');
-  return 'https://' + id.toLowerCase().replace(/[\/_.]/g, '-') + '.hf.space';
-}
-async function upload(base, pre, blob, name) {
-  var fd = new FormData();
-  fd.append('files', blob, name);
-  var r = await fetch(base + pre + '/upload', { method: 'POST', body: fd });
-  if (!r.ok) throw new Error('upload ' + r.status);
-  var j = await r.json();
-  return j[0];
-}
-function fileData(path, name) { return { path: path, orig_name: name, meta: { _type: 'gradio.FileData' } }; }
-async function viaHttp(space, api, src, ref, steps) {
-  var base = spaceBase(space);
-  var name = api.replace(/^\//, '');
-  var prefixes = ['/gradio_api', ''];
-  var lastErr = new Error('فشل الاتصال');
-  for (var i = 0; i < prefixes.length; i++) {
-    var pre = prefixes[i];
-    try {
-      var s = await upload(base, pre, src, 'source.wav');
-      var t = await upload(base, pre, ref, ref.name || 'ref.wav');
-      var r1 = await fetch(base + pre + '/call/' + name, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: [fileData(s, 'source.wav'), fileData(t, ref.name || 'ref.wav'), steps, 1.0, 0.7] })
-      });
-      if (!r1.ok) throw new Error('call ' + r1.status);
-      var ev = (await r1.json()).event_id;
-      var r2 = await fetch(base + pre + '/call/' + name + '/' + ev);
-      var txt = await r2.text();
-      var m = txt.match(/event: complete\s*\r?\ndata: (.*)/);
-      if (!m) throw new Error('رد السيرفر: ' + txt.slice(0, 200));
-      var f = JSON.parse(m[1])[0];
-      return f.url || (base + pre + '/file=' + f.path);
-    } catch (e) { lastErr = e; logErr('http' + pre, e); }
+
+async function tryServer(space, src, ref, steps, token) {
+  var api = $('api').value.trim() || '/predict';
+  try {
+    return await withTimeout(viaHttp(space, api, src, ref, steps, token), 90000, 'timeout');
+  } catch (e) {
+    logErr('server ' + space, e);
+    if (String((e && e.message) || e) === 'timeout') throw e;
   }
-  throw lastErr;
-}
-function hint(e) {
-  var m = String((e && e.message) || e);
-  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) {
-    return ' (السيرفر مش متاح أو النت ضعيف أو الـ Space واقف. استنى شوية أو غيّره من الإعدادات)';
-  }
-  return '';
+  return await withTimeout(viaClient(space, api, src, ref, steps, token), 60000, 'timeout');
 }
 
+function friendly(e) {
+  var m = String((e && e.message) || e);
+  if (m === 'timeout') return 'السيرفر ما ردّش في الوقت المناسب (طابور أو واقف)';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'مفيش اتصال بالسيرفر (النت ضعيف أو السيرفر واقف)';
+  if (/quota|zerogpu|gpu/i.test(m)) return 'خلصت حصة الـ GPU المجانية. استنى شوية أو حط Token في الإعدادات';
+  if (/429/.test(m)) return 'السيرفر مزحوم (429). استنى شوية';
+  return m;
+}
+
+$('cancel').onclick = function () {
+  curConv++;
+  stopTicker();
+  $('cancel').style.display = 'none';
+  setStatus('اتلغى');
+};
+
 async function convert(blob) {
+  var my = ++curConv;
   try {
     var av = activeVoice();
     if (!av) { setStatus('اختار صوت من المكتبة الأول'); return; }
+    if (typeof navigator.onLine === 'boolean' && !navigator.onLine) { setStatus('مفيش نت. التحويل محتاج اتصال.'); return; }
     setStatus('بيجهّز الصوت...');
     var p = await prepare(blob);
+    if (my !== curConv) return;
     var src = mkFile(p.buf, 'source.wav');
     var ref = mkFile(av.buf, 'reference.wav');
-    var space = $('space').value.trim(), api = $('api').value.trim(), steps = Number($('quality').value);
-    var url;
-    try {
-      setStatus('بيحوّل... استنى شوية' + (p.truncated ? ' (اتقص أول 30 ثانية)' : ''));
-      url = await viaClient(space, api, src, ref, steps);
-    } catch (e1) {
-      logErr('client', e1);
-      setStatus('بيجرّب طريقة تانية... استنى');
-      url = await viaHttp(space, api, src, ref, steps);
+    var steps = Number($('quality').value), token = $('hf').value.trim();
+    var list = serverList(), url = null, errs = [];
+    $('cancel').style.display = 'block';
+    for (var i = 0; i < list.length && !url; i++) {
+      if (my !== curConv) return;
+      startTicker('بيحوّل على ' + list[i] + (p.truncated ? ' (اتقص أول 30 ثانية)' : ''));
+      try { url = await tryServer(list[i], src, ref, steps, token); }
+      catch (e) { errs.push(list[i] + ': ' + friendly(e)); logErr('failed ' + list[i], e); }
     }
+    if (my !== curConv) return;
+    stopTicker();
+    $('cancel').style.display = 'none';
+    if (!url) throw new Error('كل السيرفرات فشلت. ' + errs.join(' | '));
     lastUrl = url;
     $('player').src = url;
     $('resBox').style.display = 'block';
@@ -609,8 +781,11 @@ async function convert(blob) {
     try { await $('player').play(); } catch (e) {}
     setStatus('جاهز!');
   } catch (e) {
+    if (my !== curConv) return;
+    stopTicker();
+    $('cancel').style.display = 'none';
     logErr('convert', e);
-    setStatus('خطأ: ' + ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || e) + hint(e));
+    setStatus('خطأ: ' + friendly(e));
     $('logBox').open = true;
   }
 }
@@ -623,10 +798,37 @@ $('dl').onclick = async function () {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(b);
     a.download = 'voice.wav';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
   } catch (e) { window.open(lastUrl, '_blank'); }
+};
+
+/* ================= diagnostics ================= */
+$('diag').onclick = async function () {
+  var out = [];
+  function add(k, v) { out.push(k + ': ' + v); $('diagOut').textContent = out.join('\n'); }
+  $('diagOut').textContent = 'بيفحص...';
+  add('https', location.protocol === 'https:');
+  add('online', navigator.onLine);
+  add('mic api', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+  add('MediaRecorder', typeof MediaRecorder !== 'undefined');
+  add('AudioContext', !!(window.AudioContext || window.webkitAudioContext));
+  add('IndexedDB', !!db);
+  add('voices saved', voices.length);
+  add('browser', navigator.userAgent);
+  var list = serverList(), token = $('hf').value.trim();
+  for (var i = 0; i < list.length; i++) {
+    var base = spaceBase(list[i]), res = 'مفيش رد';
+    var prefixes = ['/gradio_api', ''];
+    for (var j = 0; j < prefixes.length; j++) {
+      try {
+        var r = await withTimeout(fetch(base + prefixes[j] + '/info', { headers: hdr(token, false) }), 15000, 'timeout');
+        if (r.ok) { res = 'شغال (' + r.status + ')'; break; }
+        res = 'HTTP ' + r.status;
+      } catch (e) { res = friendly(e); }
+    }
+    add('server ' + list[i], res);
+  }
+  add('تم', 'ابعت التقرير ده لو في مشكلة');
 };
 
 /* ================= start ================= */
