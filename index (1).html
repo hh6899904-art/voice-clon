@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Clone</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6b4eff">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#ffffff;--fg:#111111;--card:#f2f2f5;--accent:#6b4eff}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#eeeeee;--card:#1e1e22}}
+body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:480px;margin-inline:auto}
+h1{font-size:1.3rem}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:.9rem;margin-bottom:6px}
+input,button,select{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8884}
+button{background:var(--accent);color:#fff;border:0;font-weight:600;margin-top:6px}
+button.alt{background:#8885;color:var(--fg)}
+#status{min-height:1.5em;font-size:.95rem}
+#micState{font-size:.85rem;opacity:.8}
+audio{width:100%;margin-top:8px}
+small{opacity:.7}
+</style>
+</head>
+<body>
+<h1>استنساخ الصوت <small>v3</small></h1>
+
+<div class="card">
+  <label>1) الصوت المرجعي (10-30 ثانية نضيفة)</label>
+  <input type="file" id="ref" accept="audio/*">
+  <small id="refName">لم يتم الاختيار</small>
+</div>
+
+<div class="card">
+  <label>2) سجّل صوتك</label>
+  <button class="alt" id="askMic">جرّب إذن المايك</button>
+  <div id="micState"></div>
+  <button id="rec">سجّل</button>
+  <p id="status"></p>
+  <div id="mineBox" style="display:none">
+    <label>تسجيلك الأصلي</label>
+    <audio id="mine" controls></audio>
+  </div>
+  <div id="outBox" style="display:none">
+    <label>خرج الصوت (على الكمبيوتر اختار CABLE Input عشان يطلع في ديسكورد)</label>
+    <select id="out"></select>
+  </div>
+  <label style="margin-top:12px">الصوت بعد التحويل</label>
+  <audio id="player" controls></audio>
+</div>
+
+<details class="card">
+  <summary>لو المايك مش شغال: اختار ملف مسجل</summary>
+  <label>سجّل بتطبيق التسجيل في تلفونك واختاره هنا</label>
+  <input type="file" id="srcFile" accept="audio/*">
+  <button id="convertBtn">حوّل الملف المسجل</button>
+</details>
+
+<details class="card">
+  <summary>إعدادات</summary>
+  <label>Space</label>
+  <input id="space" value="Plachta/Seed-VC" dir="ltr">
+  <label>API name</label>
+  <input id="api" value="/predict" dir="ltr">
+  <label>Diffusion steps (10 = سريع)</label>
+  <input id="steps" type="number" value="10" min="1" max="100">
+</details>
+
+<script type="module">
+import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+
+const $ = id => document.getElementById(id);
+const setStatus = t => { $('status').textContent = t; };
+let refFile = null, recorder = null, chunks = [], stream = null, srcFileSel = null;
+
+$('ref').onchange = e => {
+  refFile = e.target.files[0] || null;
+  $('refName').textContent = refFile ? refFile.name : 'لم يتم الاختيار';
+};
+
+/* ---------- output device (PC) ---------- */
+async function loadOutputs() {
+  if (!('setSinkId' in HTMLMediaElement.prototype)) return;
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+    $('out').innerHTML = devs.map(d => '<option value="' + d.deviceId + '">' + (d.label || 'Output ' + d.deviceId.slice(0, 6)) + '</option>').join('');
+    $('outBox').style.display = devs.length > 1 ? 'block' : 'none';
+  } catch (e) {}
+}
+$('out').onchange = () => $('player').setSinkId($('out').value).catch(e => setStatus('مش قادر يغيّر الخرج: ' + e.message));
+loadOutputs();
+
+/* ---------- microphone permission ---------- */
+function micMessage(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') {
+    return 'المايك ممنوع للتطبيق. المتصفح مش هيسأل تاني لو اتمنع قبل كده. الحل: Settings ← Apps ← (Chrome أو Voice Clone) ← Permissions ← Microphone ← Allow. وفي كروم: اضغط القفل جنب الرابط ← Permissions ← Microphone ← Allow. وبعدين اقفل التطبيق وافتحه واضغط "جرّب إذن المايك".';
+  }
+  if (n === 'NotFoundError') return 'مفيش مايك متاح في الجهاز.';
+  if (n === 'NotReadableError') return 'المايك مشغول بتطبيق تاني. اقفل أي تطبيق بيسجل وجرّب تاني.';
+  return 'مشكلة في المايك: ' + ((e && e.message) || e);
+}
+
+async function showMicState() {
+  try {
+    const st = await navigator.permissions.query({ name: 'microphone' });
+    const names = { granted: 'مسموح', denied: 'ممنوع', prompt: 'لسه هيسألك' };
+    $('micState').textContent = 'حالة المايك: ' + (names[st.state] || st.state);
+    st.onchange = showMicState;
+  } catch (e) { $('micState').textContent = ''; }
+}
+showMicState();
+
+async function getMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('المتصفح مش بيدعم المايك، أو الصفحة مش على https');
+  }
+  return navigator.mediaDevices.getUserMedia({ audio: true });
+}
+
+$('askMic').onclick = async () => {
+  try {
+    const s = await getMic();
+    s.getTracks().forEach(t => t.stop());
+    setStatus('المايك شغال');
+    loadOutputs();
+  } catch (e) { setStatus(micMessage(e)); }
+  showMicState();
+};
+
+/* ---------- recording ---------- */
+$('rec').onclick = async () => {
+  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+  if (!refFile) { setStatus('اختار الصوت المرجعي الأول'); return; }
+  try {
+    stream = await getMic();
+  } catch (e) {
+    setStatus(micMessage(e));
+    showMicState();
+    return;
+  }
+  loadOutputs();
+  chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    $('rec').textContent = 'سجّل';
+    const blob = new Blob(chunks, { type: recorder.mimeType });
+    $('mine').src = URL.createObjectURL(blob);
+    $('mineBox').style.display = 'block';
+    await convert(blob);
+  };
+  recorder.start();
+  $('rec').textContent = 'وقّف وحوّل';
+  setStatus('بيسجل...');
+};
+
+/* ---------- file fallback ---------- */
+$('srcFile').onchange = e => {
+  srcFileSel = e.target.files[0] || null;
+  setStatus(srcFileSel ? 'تم اختيار: ' + srcFileSel.name + ' - دوس على زرار "حوّل الملف المسجل"' : '');
+};
+$('convertBtn').onclick = async () => {
+  if (!refFile) { setStatus('اختار الصوت المرجعي الأول (الخانة رقم 1 فوق)'); return; }
+  if (!srcFileSel) { setStatus('اختار ملف صوتك المسجل الأول'); return; }
+  $('mine').src = URL.createObjectURL(srcFileSel);
+  $('mineBox').style.display = 'block';
+  await convert(srcFileSel);
+};
+
+/* ---------- conversion ---------- */
+async function toWav(blob) {
+  const buf = await blob.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const audio = await ctx.decodeAudioData(buf);
+  const data = audio.getChannelData(0);
+  const sr = audio.sampleRate;
+  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + data.length * 2, true);
+  w(8, 'WAVEfmt '); out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true);
+  out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, 'data'); out.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) {
+    const s = Math.max(-1, Math.min(1, data[i]));
+    out.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  ctx.close();
+  return new Blob([out], { type: 'audio/wav' });
+}
+
+async function convert(blob) {
+  try {
+    setStatus('بيجهّز الصوت...');
+    const src = await toWav(blob);
+    setStatus('بيتصل بالسيرفر...');
+    const app = await Client.connect($('space').value.trim());
+    setStatus('بيحوّل... استنى شوية');
+    const res = await app.predict($('api').value.trim(),
+      [src, refFile, Number($('steps').value), 1.0, 0.7]);
+    const item = res.data[0];
+    const url = item && (item.url || item.path);
+    if (!url) throw new Error('رد غير متوقع: ' + JSON.stringify(res.data).slice(0, 200));
+    $('player').src = url;
+    if ($('out').value && $('player').setSinkId) { try { await $('player').setSinkId($('out').value); } catch (e) {} }
+    $('player').play().catch(() => {});
+    setStatus('جاهز!');
+  } catch (e) {
+    setStatus('خطأ: ' + (e.message || e));
+  }
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
